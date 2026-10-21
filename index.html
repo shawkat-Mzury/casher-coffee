@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>سیستەمی کاشێر — خوارنگە و کافێ</title>
+<style>
+:root{
+  --bg:#f4f1ea; --panel:#ffffff; --panel2:#f3efe6;
+  --line:rgba(120,90,30,.16);
+  --text:#1f1b14; --muted:#7c7361;
+  --accent:#d8902a; --accent-dark:#b6741a;
+  --green:#2f9d5f; --red:#d24a3a;
+  --soft:#ece6d8; --on-accent:#2a1a00;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'Segoe UI',Tahoma,'Noto Sans Arabic',sans-serif;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#cfc6b2;border-radius:8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+button{font:inherit;cursor:pointer;border:none;border-radius:10px;color:var(--text);background:var(--panel2);padding:9px 14px;transition:.15s}
+button:hover{filter:brightness(1.12)}
+input,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;width:100%;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+label{display:block;margin:12px 0 6px;color:var(--muted);font-size:13px}
+h2{font-size:16px}
+.primary{background:var(--accent);color:var(--on-accent);font-weight:700}
+.ghost{background:transparent;border:1px solid var(--line)}
+.danger{color:var(--red)}
+.mini{padding:6px 10px;font-size:13px}
+.chip{background:var(--soft);border-radius:999px;padding:3px 12px;font-size:12px;color:var(--muted)}
+.inline{display:flex;gap:8px}
+.inline input{flex:1}
+.empty{color:var(--muted);text-align:center;padding:42px 10px;grid-column:1/-1;line-height:1.9}
+
+/* ===== Header ===== */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 1px 4px rgba(60,45,15,.05)}
+.brand{display:flex;align-items:center;gap:10px;font-size:17px}
+.logo{width:38px;height:38px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-dark));border-radius:11px;font-size:19px}
+.tabs{display:flex;gap:6px;background:var(--panel2);padding:5px;border-radius:12px}
+.tab{background:transparent;padding:8px 18px;border-radius:9px;font-weight:600;color:var(--muted)}
+.tab.active{background:var(--accent);color:var(--on-accent)}
+.clock{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.clock b{color:var(--text);font-size:15px;font-variant-numeric:tabular-nums}
+
+/* ===== Views ===== */
+main{flex:1;overflow:hidden}
+.view{display:none;height:100%}
+.view.active{display:flex}
+
+/* ===== Cashier ===== */
+.menu-col{flex:1;display:flex;flex-direction:column;padding:16px 18px 0;overflow:hidden}
+.toolbar{margin-bottom:10px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;flex-shrink:0}
+.cat{white-space:nowrap;border-radius:999px;padding:8px 18px;background:var(--panel2);border:1px solid var(--line);font-weight:600}
+.cat.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;align-content:start;padding-bottom:20px}
+.item{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:7px;user-select:none;transition:.15s}
+.item:hover{border-color:var(--accent);transform:translateY(-2px)}
+.item:active{transform:scale(.97)}
+.item .em{font-size:34px;height:86px;display:grid;place-items:center}
+.item .thumb{width:100%;height:86px;object-fit:cover;border-radius:9px}
+.item .nm{font-weight:600;line-height:1.4}
+.item .pr{color:var(--accent);font-weight:700;font-size:14px}
+.othumb{width:26px;height:26px;border-radius:6px;object-fit:cover;vertical-align:-7px;margin-inline-end:4px}
+.mthumb{width:34px;height:34px;border-radius:8px;object-fit:cover;flex-shrink:0}
+.img-field{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:2px}
+#imgPreviewWrap{position:relative;display:none}
+#imgPreview{width:64px;height:64px;border-radius:10px;object-fit:cover;border:1px solid var(--line);display:block}
+#removeImgBtn{position:absolute;top:-7px;inset-inline-end:-7px;background:var(--red);color:#fff;border-radius:50%;width:21px;height:21px;padding:0;line-height:1;font-size:11px}
+
+.order-col{width:380px;flex-shrink:0;background:var(--panel);border-inline-start:1px solid var(--line);display:flex;flex-direction:column}
+.order-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.order-type{display:flex;gap:8px;padding:12px 16px 4px}
+.otype{flex:1;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:9px;font-weight:600;font-size:13px}
+.otype.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.order-list{flex:1;overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.orow{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.onm{font-weight:600;font-size:14px}
+.opr{color:var(--muted);font-size:12px;margin-top:2px}
+.qty{display:flex;align-items:center;gap:7px}
+.qty span{min-width:18px;text-align:center;font-weight:700}
+.qb{width:27px;height:27px;border-radius:8px;padding:0;font-size:15px;background:var(--soft);line-height:1}
+.lt{font-weight:700;min-width:56px;text-align:left;font-size:13px}
+.rm{background:transparent;color:var(--red);padding:4px 6px}
+.totals{border-top:1px solid var(--line);padding:12px 16px;display:flex;flex-direction:column;gap:9px}
+.t-row{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:14px}
+.t-row b{color:var(--text)}
+.t-row.grand{font-size:19px;color:var(--text)}
+.t-row.grand b{color:var(--accent);font-size:22px}
+.t-row.disc input{width:130px;padding:6px 10px;text-align:center}
+.actions{display:flex;gap:10px;padding:0 16px 16px}
+.pay{background:linear-gradient(135deg,#3fae6f,#2c8a55);color:#fff;font-weight:800;font-size:16px;padding:14px;flex:1}
+.pay:disabled{opacity:.4;cursor:not-allowed}
+
+/* ===== Menu management & reports ===== */
+#view-menu{padding:20px;gap:20px;overflow-y:auto;align-items:flex-start}
+#view-sales{flex-direction:column;padding:20px;gap:16px;overflow-y:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 1px 3px rgba(60,45,15,.06)}
+.form-panel{width:360px;flex-shrink:0}
+.list-panel{flex:1;min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.settings{margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
+.mrow{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:none}
+.m-em{font-size:20px}
+.m-nm{flex:1;font-weight:600}
+.m-pr{color:var(--accent);font-size:14px}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:0 1px 3px rgba(60,45,15,.06)}
+.stat .lbl{color:var(--muted);font-size:13px;margin-bottom:7px}
+.stat .val{font-size:22px;font-weight:800;color:var(--accent)}
+.stat .sub{color:var(--muted);font-size:12px;margin-top:5px}
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mini-sel{width:auto;padding:6px 10px;font-size:13px}
+.best-row{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.best-row:last-child{border-bottom:none}
+.best-rank{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--soft);color:var(--muted);flex-shrink:0}
+.best-rank.r1{background:linear-gradient(135deg,#e8a33d,#c07f1f);color:var(--on-accent)}
+.best-rank.r2{background:#b8b0a0;color:#fff}
+.best-rank.r3{background:#e7d6b8;color:var(--accent-dark)}
+.best-em{font-size:18px}
+.best-thumb{width:30px;height:30px;border-radius:7px;object-fit:cover;flex-shrink:0}
+.best-nm{flex:1;font-weight:600}
+.best-qty{color:var(--accent);font-weight:700;font-size:14px}
+.best-sum{color:var(--muted);font-size:12px;min-width:74px;text-align:left}
+.acc-box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px 14px}
+.acc-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.acc-row:last-child{border-bottom:none}
+.acc-row b{font-size:15px}
+.acc-row .pos{color:var(--green)}
+.acc-row .neg{color:var(--red)}
+.acc-row.total{font-weight:700}
+.acc-row.total span{font-size:15px}
+.acc-row.total b{font-size:18px;color:var(--accent)}
+.exp-form{display:grid;grid-template-columns:180px 1fr 140px auto;gap:10px;margin-bottom:14px}
+.exp-row{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.exp-row:last-child{border-bottom:none}
+.exp-cat{font-size:13px}
+.exp-nm{flex:1;font-weight:600}
+.exp-amt{color:var(--red);font-weight:700;margin-inline-start:auto}
+.exp-time{color:var(--muted);font-size:12px}
+@media (max-width:760px){
+  .report-grid{grid-template-columns:1fr}
+  .exp-form{grid-template-columns:1fr 1fr}
+}
+.srow{display:flex;align-items:center;gap:14px;padding:10px 4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.srow:last-child{border-bottom:none}
+.s-time{color:var(--muted);font-size:13px}
+.s-items{color:var(--muted);font-size:13px}
+.s-total{margin-inline-start:auto;color:var(--accent)}
+
+/* ===== Tables ===== */
+#tablesPane{display:none;flex-direction:column;flex:1;overflow:hidden}
+#tablesPane .tgrid{flex:1;overflow-y:auto;align-content:start;padding-bottom:20px}
+.panes-head{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 12px}
+#menuPane{display:flex;flex-direction:column;flex:1;overflow:hidden}
+.table-row{display:none;gap:8px;padding:0 16px 4px;margin-top:8px}
+.tbtn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:9px;font-weight:600;font-size:13px}
+.tbtn.has{border-color:var(--accent);color:var(--accent)}
+.tbtn b{font-weight:800}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;margin-top:10px}
+.tgrid.big{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.tcell{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:13px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;transition:.15s}
+.tcell:hover{border-color:var(--accent)}
+.tcell b{font-size:16px}
+.tcell small{color:var(--muted);font-size:11px}
+.tcell .tm{font-size:10px;color:var(--muted)}
+.tcell.busy{border-color:var(--accent);background:rgba(232,163,61,.13)}
+.tcell.busy small{color:var(--accent);font-weight:700}
+.tcell.sel{outline:2px solid var(--accent)}
+
+/* ===== Modals ===== */
+.overlay{position:fixed;inset:0;background:rgba(30,22,8,.45);display:none;align-items:center;justify-content:center;z-index:50;backdrop-filter:blur(3px)}
+.overlay.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(430px,92vw);max-height:92vh;overflow-y:auto;box-shadow:0 20px 50px rgba(40,30,10,.25)}
+.receipt-modal{width:min(370px,92vw)}
+.pay-total{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0 2px}
+.pay-total b{font-size:22px;color:var(--accent)}
+.paid{font-size:22px;font-weight:800;text-align:center;margin-top:2px}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.qa{flex:1;min-width:72px;border:1px solid var(--line);font-weight:600;font-size:13px;padding:9px 4px}
+.qa:hover{border-color:var(--accent)}
+.change{display:flex;justify-content:space-between;align-items:center;background:rgba(63,174,111,.12);border:1px solid rgba(63,174,111,.35);border-radius:12px;padding:11px 16px}
+.change b{color:var(--green);font-size:18px}
+.warn{color:var(--red);font-size:13px;margin-top:9px;text-align:center}
+.modal-actions{display:flex;gap:10px;margin-top:16px}
+.modal-actions .ghost{flex:1}
+.modal-actions .pay,.modal-actions .primary{flex:2}
+
+/* ===== Receipt (paper) ===== */
+#receipt{background:#fffdf7;color:#171411;border-radius:10px;padding:18px;font-size:13px;width:100%;line-height:1.7}
+.r-name{font-weight:800;font-size:17px;text-align:center}
+.r-sub{text-align:center;color:#6b6258;margin-bottom:6px;font-size:12px}
+.r-info{text-align:center;color:#3d372f;font-size:12px;margin-bottom:6px;line-height:1.7}
+.r-meta{font-size:12px;color:#3d372f;text-align:center;line-height:1.8}
+.r-meta span{margin:0 5px}
+.r-line{border-top:1px dashed #a39884;margin:9px 0}
+.r-row{display:flex;justify-content:space-between;gap:10px;margin:3px 0}
+.r-total{font-weight:800;font-size:15px}
+.r-foot{text-align:center;margin-top:9px;font-weight:600}
+
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--accent);color:var(--on-accent);padding:10px 24px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:300;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ===== Auth ===== */
+#authScreen{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.auth-card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:30px 28px;width:min(400px,94vw);box-shadow:0 12px 40px rgba(40,30,10,.12)}
+.auth-logo{width:54px;height:54px;font-size:26px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-dark));border-radius:14px;margin:0 auto 12px}
+.auth-card h1{font-size:20px;text-align:center}
+.auth-sub{text-align:center;color:var(--muted);font-size:13px;margin:4px 0 18px}
+.auth-tabs{display:flex;gap:6px;background:var(--panel2);padding:5px;border-radius:12px;margin-bottom:6px}
+.atab{flex:1;background:transparent;color:var(--muted);font-weight:600}
+.atab.active{background:var(--accent);color:var(--on-accent)}
+.auth-btn{width:100%;margin-top:18px;padding:12px;font-size:15px}
+.auth-msg{display:none;background:rgba(210,74,58,.1);border:1px solid rgba(210,74,58,.4);color:var(--red);border-radius:10px;padding:9px 12px;font-size:13px;text-align:center;margin-top:12px}
+.auth-msg.show{display:block}
+.auth-net{margin-top:14px;text-align:center;color:var(--muted);font-size:12px;line-height:1.8}
+.userbox{display:flex;align-items:center;gap:10px}
+
+/* ===== Print: only the receipt ===== */
+@media print{
+  body *{visibility:hidden}
+  #receiptModal{position:static;background:none;display:block!important}
+  #receipt,#receipt *{visibility:visible}
+  #receipt{position:fixed;inset:0;width:100%;margin:0;border-radius:0}
+  .no-print{display:none!important}
+}
+
+/* ===== Responsive ===== */
+@media (max-width:880px){
+  body{overflow:auto}
+  header{flex-wrap:wrap}
+  .view.active{flex-direction:column;height:auto}
+  .menu-col{overflow:visible;padding-bottom:0}
+  .grid{overflow:visible}
+  .order-col{width:100%;border-inline-start:none;border-top:1px solid var(--line)}
+  .order-list{max-height:300px}
+  .form-panel{width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Auth screen ===== -->
+<div id="authScreen">
+  <div class="auth-card">
+    <div class="auth-logo">🧾</div>
+    <h1>سیستەمی کاشێر</h1>
+    <p class="auth-sub">بۆ خوارنگەه و کافیان</p>
+    <div class="auth-tabs">
+      <button id="tabLogin" class="atab active">چوونەژوور</button>
+      <button id="tabReg" class="atab">حسابێ نوو</button>
+    </div>
+    <div id="authMsg" class="auth-msg"></div>
+    <div id="loginForm">
+      <label>ناڤێ حسابی</label>
+      <input id="liUser" autocomplete="off">
+      <label>پاسۆرد</label>
+      <input id="liPass" type="password">
+      <button id="loginBtn" class="primary auth-btn">چوونەژوور ←</button>
+    </div>
+    <div id="regForm" style="display:none">
+      <label>🔑 پاسۆردا سەرەکی (یا خودانێ سیستەمی)</label>
+      <input id="rgMaster" type="password">
+      <label>🏪 ناڤێ خوارنگەه / کافیا تە</label>
+      <input id="rgBiz" autocomplete="off" placeholder="ناڤێ خوارنگەه یان کافیا خۆ بنڤیسە">
+      <label>ناڤێ حسابی (بۆ چوونەژوور)</label>
+      <input id="rgUser" autocomplete="off">
+      <label>پاسۆرد</label>
+      <input id="rgPass" type="password">
+      <label>دووبارەکرنا پاسۆردی</label>
+      <input id="rgPass2" type="password">
+      <button id="regBtn" class="primary auth-btn">دروستکردنا حسابی ✔</button>
+    </div>
+    <p id="authNet" class="auth-net">گرێدان ب داتابەیسێ…</p>
+  </div>
+</div>
+
+<header>
+  <div class="brand"><span class="logo">🧾</span><b id="bizName">خوارنگە و کافێی من</b></div>
+  <nav class="tabs">
+    <button class="tab active" data-view="pos">🛒 کاشێر</button>
+    <button class="tab" data-view="menu">📋 مێنیو</button>
+    <button class="tab" data-view="sales">📊 ڕاپۆرت</button>
+  </nav>
+  <div class="userbox">
+    <span id="netStatus" class="chip">⏳</span>
+    <span class="chip">👤 <span id="curUser">—</span></span>
+    <button id="logoutBtn" class="mini ghost" title="دەرکەفتن">⏻</button>
+    <div class="clock"><span id="dayName"></span><span id="dateNow"></span><b id="timeNow"></b></div>
+  </div>
+</header>
+
+<main>
+  <!-- ===== Cashier view ===== -->
+  <section id="view-pos" class="view active">
+    <div class="menu-col">
+      <div id="tablesPane">
+        <div class="panes-head">
+          <h2>🪑 مێزەکێ هەلبژێرە</h2>
+          <span class="chip"><span id="busyCount">0</span> داگیراو</span>
+        </div>
+        <div id="tablesGrid" class="tgrid big"></div>
+      </div>
+      <div id="menuPane">
+        <div class="toolbar"><input id="search" placeholder="🔍 گەڕان بەدوای خواردن…"></div>
+        <div id="catBar" class="cats"></div>
+        <div id="itemsGrid" class="grid"></div>
+      </div>
+    </div>
+    <aside class="order-col">
+      <div class="order-head">
+        <h2>داواکاری نوێ</h2>
+        <span id="orderNoLabel" class="chip">#1</span>
+      </div>
+      <div class="order-type">
+        <button class="otype active" data-t="لە ناو خوارنگە">🍽️ لە ناو خوارنگە</button>
+        <button class="otype" data-t="بردنە دەرەوە">🥡 بردنە دەرەوە</button>
+      </div>
+      <div id="tableRow" class="table-row">
+        <button id="pickTableBtn" class="tbtn has" style="flex:1">🪑 <b id="curTableLbl">مێز —</b> · گهۆڕینا مێزی ↩</button>
+      </div>
+      <div id="orderList" class="order-list"></div>
+      <div class="totals">
+        <div class="t-row"><span>ژمارەی شتەکان</span><b id="cnt">0</b></div>
+        <div class="t-row"><span>کۆ</span><b id="subT">0 د.ع</b></div>
+        <div class="t-row disc"><span>داشکاندن (د.ع)</span><input id="discount" type="number" min="0" placeholder="0"></div>
+        <div class="t-row grand"><span>کۆی گشتی</span><b id="grandT">0 د.ع</b></div>
+      </div>
+      <div class="actions">
+        <button id="clearBtn" class="ghost" title="سڕینەوەی داواکاری">🗑️</button>
+        <button id="payBtn" class="pay" disabled>💵 پارەدان</button>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===== Menu management view ===== -->
+  <section id="view-menu" class="view">
+    <div class="panel form-panel">
+      <h2 id="formTitle">زیادکردنی خواردنی نوێ</h2>
+      <label>ناوی خواردن</label>
+      <input id="fName" placeholder="بۆ نموونە: چای">
+      <label>نرخ (دینار)</label>
+      <input id="fPrice" type="number" min="0" placeholder="بۆ نموونە: 500">
+      <label>بەش</label>
+      <select id="fCat"></select>
+      <div id="newCatWrap" style="display:none">
+        <label>ناوی بەشە نوێیەکە</label>
+        <input id="newCat" placeholder="بۆ نموونە: نارگیلە">
+      </div>
+      <label>ئیمۆجی (ئارەزوومەندانە)</label>
+      <input id="fEm" placeholder="🍽️" maxlength="4">
+      <label>وێنەی خواردن (ئارەزوومەندانە)</label>
+      <div class="img-field">
+        <input type="file" id="fImg" accept="image/*" hidden>
+        <button id="pickImgBtn" class="ghost" type="button">📷 هەڵبژاردنی وێنە</button>
+        <div id="imgPreviewWrap">
+          <img id="imgPreview" alt="">
+          <button id="removeImgBtn" type="button" title="لابردنی وێنە">✕</button>
+        </div>
+      </div>
+      <div class="inline" style="margin-top:16px">
+        <button id="saveItem" class="primary" style="flex:1">زیادکردن</button>
+        <button id="cancelEdit" class="ghost" style="display:none">پاشگەزبوونەوە</button>
+      </div>
+      <div class="settings">
+        <h2>⚙️ ڕێکخستن</h2>
+        <label>ناوی خوارنگە / کافێ (لەسەر پسوولە دەردەکەوێت)</label>
+        <div class="inline">
+          <input id="bizInput">
+          <button id="saveBiz" class="primary">پاشەکەوت</button>
+        </div>
+        <label>ژمارەی مێزەکان</label>
+        <div class="inline">
+          <input id="tblCountInput" type="number" min="1" max="100">
+          <button id="saveTbl" class="primary">پاشەکەوت</button>
+        </div>
+      </div>
+      <div class="settings">
+        <h2>🧾 نڤیسینا سەر وەصلی</h2>
+        <label>دێڕێ ژێر ناڤی (بۆ نموونە: ناونیشان یان دروشم)</label>
+        <input id="rcSubInput" placeholder="پسوولەی فرۆشتن">
+        <label>ژمارەی تەلەفۆن / ناونیشان (ئارەزوومەندانە)</label>
+        <input id="rcInfoInput" placeholder="بۆ نموونە: 0750 123 4567">
+        <label>پەیامی کۆتایی وەصلی</label>
+        <input id="rcFootInput" placeholder="سوپاس بۆ سەردانتان 🌹">
+        <button id="saveRc" class="primary" style="width:100%;margin-top:14px">پاشەکەوتی نڤیسینا وەصلی</button>
+      </div>
+    </div>
+    <div class="panel list-panel">
+      <div class="panel-head">
+        <h2>لیستی مێنیو (<span id="menuCount">0</span>)</h2>
+      </div>
+      <div id="menuTable"></div>
+    </div>
+  </section>
+
+  <!-- ===== Sales report view ===== -->
+  <section id="view-sales" class="view">
+    <div class="stats">
+      <div class="stat"><div class="lbl">💰 فرۆتنا ئەمڕۆ</div><div class="val" id="stToday">0 د.ع</div><div class="sub" id="stTodayN">٠ داواکاری</div></div>
+      <div class="stat"><div class="lbl">📅 فرۆتنا ڤێ هەفتە</div><div class="val" id="stWeek">0 د.ع</div><div class="sub" id="stWeekN">٠ داواکاری</div></div>
+      <div class="stat"><div class="lbl">🗓️ فرۆتنا ڤێ مەهـ</div><div class="val" id="stMonth">0 د.ع</div><div class="sub" id="stMonthN">٠ داواکاری</div></div>
+      <div class="stat"><div class="lbl">📈 کۆیێ گشتی فرۆتن</div><div class="val" id="stAll">0 د.ع</div><div class="sub" id="stAllN">٠ داواکاری</div></div>
+    </div>
+
+    <div class="report-grid">
+      <div class="panel">
+        <div class="panel-head"><h2>🏆 باشترین مادە یێن فرۆتی</h2>
+          <select id="bestRange" class="mini-sel">
+            <option value="today">ئەمڕۆ</option>
+            <option value="week">ڤێ هەفتە</option>
+            <option value="month">ڤێ مەهـ</option>
+            <option value="all" selected>هەمی دەم</option>
+          </select>
+        </div>
+        <div id="bestTable"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>💵 پوختەیا حساباتان (ئەمڕۆ)</h2></div>
+        <div class="acc-box">
+          <div class="acc-row"><span>هاتن (فرۆتن)</span><b class="pos" id="accIncome">0 د.ع</b></div>
+          <div class="acc-row"><span>موچە و مەزاختن</span><b class="neg" id="accExpense">0 د.ع</b></div>
+          <div class="acc-row total"><span>قازانجا پاکژ</span><b id="accProfit">0 د.ع</b></div>
+        </div>
+        <div class="acc-box" style="margin-top:10px">
+          <div class="acc-row"><span>کۆیێ هاتنان (هەمی دەم)</span><b class="pos" id="accIncomeAll">0 د.ع</b></div>
+          <div class="acc-row"><span>کۆیێ مەزاختنان (هەمی دەم)</span><b class="neg" id="accExpenseAll">0 د.ع</b></div>
+          <div class="acc-row total"><span>قازانجا گشتی</span><b id="accProfitAll">0 د.ع</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>🧾💸 موچە و مەزاختن</h2></div>
+      <div class="exp-form">
+        <select id="expType">
+          <option value="موچە">💼 موچا کارمەندی</option>
+          <option value="کرێ">🏠 کرێ</option>
+          <option value="کارەبا">⚡ کارەبا / ئاو</option>
+          <option value="کەلوپەل">📦 کڕینا کەلوپەلان</option>
+          <option value="دی">📝 یا دی</option>
+        </select>
+        <input id="expName" placeholder="ناڤ / پێزانین (بۆ نموونە: موچا ئەحمەد)">
+        <input id="expAmount" type="number" min="0" placeholder="بڕ (دینار)">
+        <button id="addExp" class="primary">زێدەکرن</button>
+      </div>
+      <div id="expTable"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>📜 مێژووا فرۆتنێ</h2>
+        <button id="clearSales" class="ghost danger mini">سڕینا مێژووی</button>
+      </div>
+      <div id="salesTable"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ===== Payment modal ===== -->
+<div id="payModal" class="overlay">
+  <div class="modal">
+    <h2>💵 پارەدان</h2>
+    <div class="pay-total"><span>کۆی گشتی</span><b id="payTotal">0 د.ع</b></div>
+    <label>پارەی وەرگیراو لە کڕیار</label>
+    <input id="paidInput" type="number" min="0" class="paid">
+    <div class="quick">
+      <button class="qa" data-v="exact">نرخ تەواو</button>
+      <button class="qa" data-v="1000">1,000</button>
+      <button class="qa" data-v="5000">5,000</button>
+      <button class="qa" data-v="10000">10,000</button>
+      <button class="qa" data-v="25000">25,000</button>
+      <button class="qa" data-v="50000">50,000</button>
+      <button class="qa" data-v="clear">C</button>
+    </div>
+    <div class="change"><span>پارەی گەڕاوە</span><b id="changeOut">0 د.ع</b></div>
+    <div id="shortNote" class="warn" style="display:none">⚠️ پارەی وەرگیراو کەمترە لە کۆی گشتی</div>
+    <div class="modal-actions">
+      <button class="ghost" data-close>گەڕانەوە</button>
+      <button id="confirmPay" class="pay">تەواوکردن ✔</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Receipt modal ===== -->
+<div id="receiptModal" class="overlay">
+  <div class="modal receipt-modal">
+    <div id="receipt"></div>
+    <div class="modal-actions no-print">
+      <button class="ghost" data-close>داخستن</button>
+      <button id="printBtn" class="primary">🖨️ چاپکردن</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-database-compat.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(Number(n)||0).toLocaleString('en-US');
+const IQD=n=>fmt(n)+' د.ع';
+
+/* ---------- State ---------- */
+function freshState(){
+  return {bizName:'خوارنگە و کافێی من',rcSub:'پسوولەی فرۆشتن',rcInfo:'',rcFoot:'سوپاس بۆ سەردانتان 🌹',cats:[],menu:[],sales:[],expenses:[],counter:1,tableCount:12,openOrders:{}};
+}
+let state=freshState();
+let order=[], activeCat='هەموو', orderType='لە ناو خوارنگە', discount=0, editId=null, paidTouched=false;
+let currentTable=null, taOrder=[], taDiscount=0;
+let images={}, pendingImg=null, pendingImgRemoved=false;
+
+/* ---------- Cloud storage (Firebase) ---------- */
+const FB_CONFIG={
+  apiKey:"AIzaSyBjHG9Z9Pg95ZRu7eqJ5LoTOgDfr8PdbUE",
+  authDomain:"shawkatmzury-30c82.firebaseapp.com",
+  databaseURL:"https://shawkatmzury-30c82-default-rtdb.firebaseio.com",
+  projectId:"shawkatmzury-30c82",
+  storageBucket:"shawkatmzury-30c82.firebasestorage.app",
+  messagingSenderId:"1083549693577",
+  appId:"1:1083549693577:web:8eb194c2396ed312007858",
+  measurementId:"G-WJFF9CN9XM"
+};
+let booted=false;
+const DB={
+  mode:'local',reason:'',live:false,fdb:null,
+  path(key){return key.replace(/:/g,'/');},
+  async init(){
+    try{
+      if(typeof firebase==='undefined')throw new Error('sdk');
+      firebase.initializeApp(FB_CONFIG);
+      this.fdb=firebase.database();
+      await Promise.race([
+        this.fdb.ref('pos/ping').once('value'),
+        new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))
+      ]);
+      this.mode='fb';this.live=true;
+      this.fdb.ref('.info/connected').on('value',s=>{DB.live=!!s.val();updateNetBadge();});
+    }catch(e){
+      this.mode='local';
+      this.reason=((e&&e.code==='PERMISSION_DENIED')||/permission/i.test(String((e&&e.message)||e)))?'rules':'offline';
+      if(this.fdb){try{this.fdb.goOffline();}catch(_){}}
+    }
+    updateNetBadge();
+  },
+  async get(key){
+    if(this.mode==='fb'){
+      const snap=await this.fdb.ref(this.path(key)).once('value');
+      const v=snap.val();
+      return v==null?null:{value:(typeof v==='string'?v:JSON.stringify(v))};
+    }
+    if(window.storage){try{return await window.storage.get(key);}catch(e){return null;}}
+    return null;
+  },
+  async set(key,val){
+    if(this.mode==='fb'){try{await this.fdb.ref(this.path(key)).set(val);}catch(e){}return;}
+    if(window.storage){try{await window.storage.set(key,val);}catch(e){}}
+  }
+};
+function updateNetBadge(){
+  let txt;
+  if(DB.mode==='fb')txt=DB.live?'🟢 ئۆنلاین':'🟡 ڤەگرێدان…';
+  else if(DB.reason==='rules')txt='🟠 ڕێپێدانا داتابەیسێ نینە';
+  else txt='🔴 ئۆفلاین';
+  $('#netStatus').textContent=txt;
+  const a=$('#authNet');
+  if(DB.mode==='fb')a.textContent=DB.live?'☁️ گرێدای ب Firebase — داتا ل سەر هەمی ئامێران دهێتە پاشەکەفتکرن':'🟡 ڤەگرێدان ب سێرڤەری…';
+  else if(DB.reason==='rules')a.textContent='⚠️ Firebase ڕێ نادەت: ل Firebase Console → Realtime Database → Rules بکە: read و write = true';
+  else a.textContent='⚠️ ئۆفلاین: داتا ب تنێ ل ڤێ ئامێرێ دمینیت (بۆ Firebase، فایلی ل براوسەرێ ڤەکە دگەل ئینتەرنێتێ)';
+}
+
+/* ---------- Persistence ---------- */
+let saveTimer;
+function persist(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{
+    if(!loggedUser)return;
+    try{await DB.set(dataKey(),JSON.stringify(state));}catch(e){}
+  },300);
+}
+let imgTimer;
+function persistImages(){
+  clearTimeout(imgTimer);
+  imgTimer=setTimeout(async()=>{
+    if(!loggedUser)return;
+    try{await DB.set(imgKey(),JSON.stringify(images));}catch(e){}
+  },400);
+}
+function processImage(file,cb){
+  const img=new Image();
+  const url=URL.createObjectURL(file);
+  img.onload=()=>{
+    URL.revokeObjectURL(url);
+    const S=300;
+    const side=Math.min(img.width,img.height);
+    const sx=(img.width-side)/2, sy=(img.height-side)/2;
+    const c=document.createElement('canvas');
+    c.width=S;c.height=S;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,S,S);
+    ctx.drawImage(img,sx,sy,side,side,0,0,S,S);
+    cb(c.toDataURL('image/jpeg',0.72));
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('وێنەکە نەخوێندرایەوە');};
+  img.src=url;
+}
+async function loadUserData(){
+  state=freshState();images={};
+  order=[];taOrder=[];taDiscount=0;discount=0;currentTable=null;
+  try{
+      const r=await DB.get(dataKey());
+      if(r&&r.value){
+        const d=JSON.parse(r.value);
+        if(Array.isArray(d.menu))state.menu=d.menu;
+        if(Array.isArray(d.cats))state.cats=d.cats;
+        if(Array.isArray(d.sales))state.sales=d.sales;
+        if(Array.isArray(d.expenses))state.expenses=d.expenses;
+        if(d.counter)state.counter=d.counter;
+        if(d.bizName)state.bizName=d.bizName;
+        if(typeof d.rcSub==='string')state.rcSub=d.rcSub;
+        if(typeof d.rcInfo==='string')state.rcInfo=d.rcInfo;
+        if(typeof d.rcFoot==='string')state.rcFoot=d.rcFoot;
+        if(typeof d.tableCount==='number'&&d.tableCount>0)state.tableCount=d.tableCount;
+        if(d.openOrders&&typeof d.openOrders==='object')state.openOrders=d.openOrders;
+      }
+    }catch(e){/* حسابێ نوو — داتا ڤالایە */}
+    try{
+      const ri=await DB.get(imgKey());
+      if(ri&&ri.value)images=JSON.parse(ri.value);
+    }catch(e){}
+}
+function renderAllUI(){
+  $('#bizName').textContent=state.bizName;
+  $('#bizInput').value=state.bizName;
+  $('#rcSubInput').value=state.rcSub||'';
+  $('#rcInfoInput').value=state.rcInfo||'';
+  $('#rcFootInput').value=state.rcFoot||'';
+  $('#tblCountInput').value=state.tableCount;
+  $('#discount').value='';$('#search').value='';
+  activeCat='هەموو';
+  renderCats();renderItems();renderOrder();renderSales();renderMenuMgmt();updatePanes();
+}
+
+/* ---------- Helpers ---------- */
+function toast(msg){
+  const t=$('#toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);
+}
+function armConfirm(btn,fn){
+  if(btn.dataset.armed==='1'){btn.dataset.armed='';btn.textContent=btn.dataset.orig;fn();return;}
+  btn.dataset.armed='1';btn.dataset.orig=btn.textContent;btn.textContent='دڵنیایت؟';
+  setTimeout(()=>{if(btn.dataset.armed==='1'){btn.dataset.armed='';btn.textContent=btn.dataset.orig;}},2500);
+}
+function show(el){el.classList.add('open');}
+function hide(el){el.classList.remove('open');}
+$$('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)hide(o);}));
+$$('[data-close]').forEach(b=>b.addEventListener('click',()=>hide(b.closest('.overlay'))));
+
+/* ---------- Clock ---------- */
+const DAYS=['یەکشەممە','دووشەممە','سێشەممە','چوارشەممە','پێنجشەممە','هەینی','شەممە'];
+function tick(){
+  const d=new Date();
+  $('#dayName').textContent=DAYS[d.getDay()];
+  $('#dateNow').textContent=d.toLocaleDateString('en-GB');
+  $('#timeNow').textContent=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  if(d.getSeconds()===0&&getComputedStyle($('#tablesPane')).display!=='none')renderTables();
+}
+
+/* ---------- View switching ---------- */
+$$('.tab').forEach(b=>b.addEventListener('click',()=>{
+  $$('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  $$('.view').forEach(v=>v.classList.remove('active'));
+  $('#view-'+b.dataset.view).classList.add('active');
+}));
+
+/* ---------- Categories & items ---------- */
+function renderCats(){
+  const cats=['هەموو',...state.cats];
+  $('#catBar').innerHTML=cats.map(c=>
+    `<button class="cat ${c===activeCat?'active':''}" data-c="${esc(c)}">${esc(c)}</button>`
+  ).join('');
+}
+$('#catBar').addEventListener('click',e=>{
+  const b=e.target.closest('.cat');if(!b)return;
+  activeCat=b.dataset.c;renderCats();renderItems();
+});
+function renderItems(){
+  const q=$('#search').value.trim();
+  const list=state.menu.filter(m=>
+    (activeCat==='هەموو'||m.cat===activeCat)&&(!q||m.name.includes(q))
+  );
+  $('#itemsGrid').innerHTML=list.length?list.map(m=>`
+    <div class="item" data-id="${m.id}">
+      ${images[m.id]?`<img class="thumb" src="${images[m.id]}" alt="">`:`<div class="em">${m.em||'🍽️'}</div>`}
+      <div class="nm">${esc(m.name)}</div>
+      <div class="pr">${IQD(m.price)}</div>
+    </div>`).join('')
+    :`<div class="empty">هیچ ئەنجامێک نەدۆزرایەوە</div>`;
+}
+$('#itemsGrid').addEventListener('click',e=>{
+  const c=e.target.closest('.item');if(!c)return;
+  addToOrder(+c.dataset.id);
+});
+$('#search').addEventListener('input',renderItems);
+
+/* ---------- Order ---------- */
+function addToOrder(id){
+  const m=state.menu.find(x=>x.id===id);if(!m)return;
+  const row=order.find(r=>r.id===id);
+  if(row)row.qty++;else order.push({id:m.id,name:m.name,price:m.price,em:m.em,qty:1});
+  renderOrder();
+}
+function totals(){
+  const sub=order.reduce((s,r)=>s+r.price*r.qty,0);
+  const d=Math.min(Math.max(discount,0),sub);
+  return{sub,d,total:sub-d,count:order.reduce((s,r)=>s+r.qty,0)};
+}
+function renderOrder(){
+  $('#orderList').innerHTML=order.length?order.map(r=>`
+    <div class="orow" data-id="${r.id}">
+      <div>
+        <div class="onm">${images[r.id]?`<img class="othumb" src="${images[r.id]}" alt="">`:esc(r.em||'🍽️')+' '}${esc(r.name)}</div>
+        <div class="opr">${IQD(r.price)}</div>
+      </div>
+      <div class="qty">
+        <button class="qb" data-a="minus">−</button>
+        <span>${r.qty}</span>
+        <button class="qb" data-a="plus">＋</button>
+      </div>
+      <div class="lt">${fmt(r.price*r.qty)}</div>
+      <button class="rm" data-a="rm" title="لابردن">✕</button>
+    </div>`).join('')
+    :(orderType==='لە ناو خوارنگە'&&!currentTable
+      ?`<div class="empty">🪑 سەرەتا مێزەکێ هەلبژێرە</div>`
+      :`<div class="empty">داواکارییەکە بەتاڵە<br><small>کرتە لە خواردنەکان بکە بۆ زیادکردن</small></div>`);
+  const t=totals();
+  $('#cnt').textContent=t.count;
+  $('#subT').textContent=IQD(t.sub);
+  $('#grandT').textContent=IQD(t.total);
+  $('#orderNoLabel').textContent='#'+state.counter;
+  $('#payBtn').disabled=!order.length;
+  updateTableUI();
+  syncTable();
+}
+$('#orderList').addEventListener('click',e=>{
+  const row=e.target.closest('.orow');if(!row)return;
+  const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+  const id=+row.dataset.id;
+  const r=order.find(x=>x.id===id);if(!r)return;
+  if(a==='plus')r.qty++;
+  if(a==='minus'){r.qty--;if(r.qty<=0)order=order.filter(x=>x.id!==id);}
+  if(a==='rm')order=order.filter(x=>x.id!==id);
+  renderOrder();
+});
+$('#discount').addEventListener('input',e=>{discount=+e.target.value||0;renderOrder();});
+$('#clearBtn').addEventListener('click',e=>{
+  if(!order.length&&!discount)return;
+  armConfirm(e.currentTarget,()=>{
+    if(orderType==='بردنە دەرەوە'){taOrder=[];order=taOrder;taDiscount=0;}
+    else order=[];
+    discount=0;$('#discount').value='';
+    renderOrder();
+  });
+});
+$$('.otype').forEach(b=>b.addEventListener('click',()=>{
+  if(orderType===b.dataset.t)return;
+  $$('.otype').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  const prev=orderType;orderType=b.dataset.t;
+  if(prev==='بردنە دەرەوە'){taOrder=order;taDiscount=discount;}
+  if(orderType==='بردنە دەرەوە'){order=taOrder;discount=taDiscount;}
+  else{
+    const oo=currentTable?state.openOrders[currentTable]:null;
+    order=oo?oo.items.map(r=>({...r})):[];
+    discount=oo?(oo.discount||0):0;
+  }
+  $('#discount').value=discount||'';
+  renderOrder();updatePanes();
+}));
+
+/* ---------- Tables ---------- */
+function ooTotal(oo){
+  const sub=oo.items.reduce((s,r)=>s+r.price*r.qty,0);
+  return Math.max(sub-(oo.discount||0),0);
+}
+function busyTables(){return Object.keys(state.openOrders).map(Number);}
+function elapsedMin(ts){return Math.max(0,Math.floor((Date.now()-new Date(ts).getTime())/60000));}
+function updateTableUI(){
+  const dine=orderType==='لە ناو خوارنگە';
+  $('#tableRow').style.display=(dine&&currentTable)?'flex':'none';
+  if(currentTable)$('#curTableLbl').textContent='مێز '+currentTable;
+}
+function updatePanes(){
+  const showTables=orderType==='لە ناو خوارنگە'&&!currentTable;
+  $('#tablesPane').style.display=showTables?'flex':'none';
+  $('#menuPane').style.display=showTables?'none':'flex';
+  if(showTables)renderTables();
+}
+function syncTable(){
+  if(orderType!=='لە ناو خوارنگە'||!currentTable)return;
+  if(!order.length&&!discount){
+    if(state.openOrders[currentTable]){delete state.openOrders[currentTable];persist();}
+  }else{
+    const prev=state.openOrders[currentTable];
+    state.openOrders[currentTable]={
+      items:order.map(r=>({...r})),
+      discount:totals().d,
+      startedAt:(prev&&prev.startedAt)||new Date().toISOString()
+    };
+    persist();
+  }
+  $('#busyCount').textContent=busyTables().length;
+}
+function renderTables(){
+  const busy=busyTables();
+  $('#busyCount').textContent=busy.length;
+  let html='';
+  const max=Math.max(state.tableCount,...(busy.length?busy:[0]));
+  for(let i=1;i<=max;i++){
+    const oo=state.openOrders[i];
+    html+=`<button class="tcell ${oo?'busy':''}" data-t="${i}">
+      <b>مێز ${i}</b>
+      ${oo?`<small>${IQD(ooTotal(oo))}</small><span class="tm">${oo.items.reduce((a,r)=>a+r.qty,0)} شت · ⏱ ${elapsedMin(oo.startedAt)} خ</span>`:'<small>بەتاڵ</small>'}
+    </button>`;
+  }
+  $('#tablesGrid').innerHTML=html;
+}
+function selectTable(t){
+  currentTable=t;
+  const oo=state.openOrders[t];
+  order=oo?oo.items.map(r=>({...r})):[];
+  discount=oo?(oo.discount||0):0;
+  $('#discount').value=discount||'';
+  renderOrder();updatePanes();
+  toast(oo?('مێز '+t+' — بەردەوامبوون لە داواکاری'):('مێز '+t+' — داواکاری نوێ'));
+}
+function backToTables(){
+  currentTable=null;order=[];discount=0;$('#discount').value='';
+  renderOrder();updatePanes();
+}
+$('#tablesGrid').addEventListener('click',e=>{
+  const b=e.target.closest('.tcell');if(!b)return;
+  selectTable(+b.dataset.t);
+});
+$('#pickTableBtn').addEventListener('click',backToTables);
+$('#saveTbl').addEventListener('click',()=>{
+  const v=Math.floor(+$('#tblCountInput').value);
+  if(!v||v<1){toast('ژمارەیەکی دروست بنووسە');return;}
+  const busy=busyTables();
+  if(busy.length&&Math.max(...busy)>v){toast('⚠️ مێزی داگیراو هەیە لە ژمارە '+Math.max(...busy));return;}
+  state.tableCount=v;persist();renderTables();toast('پاشەکەوتکرا ✅');
+});
+
+/* ---------- Payment ---------- */
+$('#payBtn').addEventListener('click',()=>{
+  if(!order.length)return;
+  const t=totals();
+  $('#payTotal').textContent=IQD(t.total);
+  $('#paidInput').value=t.total;
+  paidTouched=false;
+  updChange();
+  show($('#payModal'));
+});
+function updChange(){
+  const t=totals();
+  const paid=+$('#paidInput').value||0;
+  const ch=paid-t.total;
+  $('#changeOut').textContent=IQD(Math.max(ch,0));
+  $('#confirmPay').disabled=ch<0;
+  $('#shortNote').style.display=ch<0?'block':'none';
+}
+$('#paidInput').addEventListener('input',()=>{paidTouched=true;updChange();});
+$$('.qa').forEach(b=>b.addEventListener('click',()=>{
+  const v=b.dataset.v,t=totals();
+  if(v==='exact'){$('#paidInput').value=t.total;paidTouched=true;}
+  else if(v==='clear'){$('#paidInput').value='';paidTouched=true;}
+  else{
+    if(!paidTouched){$('#paidInput').value=0;paidTouched=true;}
+    $('#paidInput').value=(+$('#paidInput').value||0)+ +v;
+  }
+  updChange();
+}));
+$('#confirmPay').addEventListener('click',()=>{
+  if(!order.length)return;
+  const t=totals();
+  const paid=+$('#paidInput').value||0;
+  if(paid<t.total)return;
+  const sale={
+    no:state.counter,
+    ts:new Date().toISOString(),
+    type:orderType,
+    table:orderType==='لە ناو خوارنگە'?currentTable:null,
+    items:order.map(r=>({name:r.name,price:r.price,qty:r.qty})),
+    sub:t.sub,disc:t.d,total:t.total,paid,change:paid-t.total,
+    biz:state.bizName,rcSub:state.rcSub,rcInfo:state.rcInfo,rcFoot:state.rcFoot
+  };
+  state.sales.unshift(sale);
+  state.counter++;
+  if(orderType==='لە ناو خوارنگە'){
+    if(currentTable)delete state.openOrders[currentTable];
+    currentTable=null;
+  }else{taOrder=[];taDiscount=0;}
+  persist();
+  hide($('#payModal'));
+  order=[];discount=0;$('#discount').value='';
+  renderOrder();renderSales();updatePanes();
+  showReceipt(sale);
+  toast('فرۆشتنەکە تۆمارکرا ✅');
+});
+
+/* ---------- Receipt ---------- */
+function showReceipt(s){
+  const d=new Date(s.ts);
+  const sub=(s.rcSub!==undefined?s.rcSub:state.rcSub)||'';
+  const info=(s.rcInfo!==undefined?s.rcInfo:state.rcInfo)||'';
+  const foot=(s.rcFoot!==undefined?s.rcFoot:state.rcFoot)||'';
+  $('#receipt').innerHTML=`
+    <div class="r-name">${esc(s.biz||state.bizName)}</div>
+    ${sub?`<div class="r-sub">${esc(sub)}</div>`:''}
+    ${info?`<div class="r-info">${esc(info)}</div>`:''}
+    <div class="r-meta">
+      <span>ژمارە: #${s.no}</span><span>${esc(s.type)}</span>${s.table?`<span>مێز ${s.table}</span>`:''}<br>
+      <span>${d.toLocaleDateString('en-GB')} — ${d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span>
+    </div>
+    <div class="r-line"></div>
+    ${s.items.map(i=>`<div class="r-row"><span>${esc(i.name)} ×${i.qty}</span><span>${fmt(i.price*i.qty)}</span></div>`).join('')}
+    <div class="r-line"></div>
+    <div class="r-row"><span>کۆ</span><span>${fmt(s.sub)}</span></div>
+    ${s.disc?`<div class="r-row"><span>داشکاندن</span><span>−${fmt(s.disc)}</span></div>`:''}
+    <div class="r-row r-total"><span>کۆی گشتی</span><span>${IQD(s.total)}</span></div>
+    <div class="r-row"><span>وەرگیراو</span><span>${fmt(s.paid)}</span></div>
+    <div class="r-row"><span>گەڕاوە</span><span>${fmt(s.change)}</span></div>
+    ${foot?`<div class="r-line"></div><div class="r-foot">${esc(foot)}</div>`:''}`;
+  show($('#receiptModal'));
+}
+$('#printBtn').addEventListener('click',()=>window.print());
+
+/* ---------- Sales report ---------- */
+/* ---------- Reports ---------- */
+function startOfDay(d){const x=new Date(d);x.setHours(0,0,0,0);return x;}
+function rangeStart(range){
+  const now=new Date();
+  if(range==='today')return startOfDay(now).getTime();
+  if(range==='week'){const x=startOfDay(now);const dow=(x.getDay()+6)%7;x.setDate(x.getDate()-dow);return x.getTime();}// هەفتە ژ دووشەممێ
+  if(range==='month'){return new Date(now.getFullYear(),now.getMonth(),1).getTime();}
+  return 0;
+}
+function salesIn(range){const s=rangeStart(range);return state.sales.filter(x=>new Date(x.ts).getTime()>=s);}
+function expensesIn(range){const s=rangeStart(range);return state.expenses.filter(x=>new Date(x.ts).getTime()>=s);}
+const sum=(arr,f)=>arr.reduce((a,x)=>a+f(x),0);
+const arNum=n=>fmt(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+
+function renderStats(){
+  const t=salesIn('today'),w=salesIn('week'),m=salesIn('month');
+  $('#stToday').textContent=IQD(sum(t,s=>s.total));$('#stTodayN').textContent=arNum(t.length)+' داواکاری';
+  $('#stWeek').textContent=IQD(sum(w,s=>s.total));$('#stWeekN').textContent=arNum(w.length)+' داواکاری';
+  $('#stMonth').textContent=IQD(sum(m,s=>s.total));$('#stMonthN').textContent=arNum(m.length)+' داواکاری';
+  $('#stAll').textContent=IQD(sum(state.sales,s=>s.total));$('#stAllN').textContent=arNum(state.sales.length)+' داواکاری';
+}
+function renderAccounts(){
+  const incT=sum(salesIn('today'),s=>s.total), expT=sum(expensesIn('today'),e=>e.amount);
+  $('#accIncome').textContent=IQD(incT);
+  $('#accExpense').textContent=IQD(expT);
+  $('#accProfit').textContent=IQD(incT-expT);
+  $('#accProfit').style.color=(incT-expT)<0?'var(--red)':'var(--accent)';
+  const incA=sum(state.sales,s=>s.total), expA=sum(state.expenses,e=>e.amount);
+  $('#accIncomeAll').textContent=IQD(incA);
+  $('#accExpenseAll').textContent=IQD(expA);
+  $('#accProfitAll').textContent=IQD(incA-expA);
+  $('#accProfitAll').style.color=(incA-expA)<0?'var(--red)':'var(--accent)';
+}
+function renderBest(){
+  const range=$('#bestRange').value;
+  const tally={};
+  salesIn(range).forEach(s=>s.items.forEach(i=>{
+    if(!tally[i.name])tally[i.name]={name:i.name,qty:0,sum:0};
+    tally[i.name].qty+=i.qty;tally[i.name].sum+=i.price*i.qty;
+  }));
+  const list=Object.values(tally).sort((a,b)=>b.qty-a.qty).slice(0,10);
+  $('#bestTable').innerHTML=list.length?list.map((x,idx)=>{
+    const mItem=state.menu.find(m=>m.name===x.name);
+    const im=mItem&&images[mItem.id];
+    const icon=im?`<img class="best-thumb" src="${im}" alt="">`:`<span class="best-em">${mItem?(mItem.em||'🍽️'):'🍽️'}</span>`;
+    return `<div class="best-row">
+      <span class="best-rank ${idx<3?'r'+(idx+1):''}">${idx+1}</span>
+      ${icon}
+      <span class="best-nm">${esc(x.name)}</span>
+      <span class="best-qty">${arNum(x.qty)} جار</span>
+      <span class="best-sum">${IQD(x.sum)}</span>
+    </div>`;
+  }).join(''):'<div class="empty">هێشتا چ نەهاتیە فرۆتن</div>';
+}
+$('#bestRange').addEventListener('change',renderBest);
+
+function renderExpenses(){
+  $('#expTable').innerHTML=state.expenses.length?state.expenses.map(e=>{
+    const d=new Date(e.ts);
+    return `<div class="exp-row" data-id="${e.id}">
+      <span class="chip exp-cat">${esc(e.type)}</span>
+      <span class="exp-nm">${esc(e.name||'—')}</span>
+      <span class="exp-time">${d.toLocaleDateString('en-GB')} ${d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span>
+      <b class="exp-amt">−${IQD(e.amount)}</b>
+      <button class="mini danger" data-del="${e.id}" title="سڕین">🗑️</button>
+    </div>`;
+  }).join(''):'<div class="empty">هێشتا چ مەزاختن نەهاتیە تۆمارکرن</div>';
+}
+$('#addExp').addEventListener('click',()=>{
+  const type=$('#expType').value;
+  const name=$('#expName').value.trim();
+  const amount=+$('#expAmount').value;
+  if(!amount||amount<=0){toast('بڕەکێ دروست بنڤیسە');return;}
+  state.expenses.unshift({id:Date.now(),ts:new Date().toISOString(),type,name,amount});
+  persist();
+  $('#expName').value='';$('#expAmount').value='';
+  renderExpenses();renderAccounts();
+  toast('مەزاختن هاتە تۆمارکرن ✅');
+});
+$('#expAmount').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addExp').click();});
+$('#expTable').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-del]');if(!b)return;
+  armConfirm(b,()=>{
+    state.expenses=state.expenses.filter(x=>x.id!==+b.dataset.del);
+    persist();renderExpenses();renderAccounts();toast('سڕایەوە');
+  });
+});
+
+function renderSales(){
+  renderStats();renderBest();renderAccounts();renderExpenses();
+  $('#salesTable').innerHTML=state.sales.length?state.sales.map(s=>{
+    const d=new Date(s.ts);
+    return `<div class="srow">
+      <span class="chip">#${s.no}</span>
+      <span class="s-time">${d.toLocaleDateString('en-GB')} ${d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span>
+      <span class="chip">${esc(s.type)}</span>
+      ${s.table?`<span class="chip">مێز ${s.table}</span>`:''}
+      <span class="s-items">${arNum(s.items.reduce((a,i)=>a+i.qty,0))} شت</span>
+      <b class="s-total">${IQD(s.total)}</b>
+      <button class="mini" data-no="${s.no}">🧾 وەصل</button>
+    </div>`;
+  }).join('')
+  :'<div class="empty">هێشتا هیچ فرۆتنێک نییە</div>';
+}
+$('#salesTable').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-no]');if(!b)return;
+  const s=state.sales.find(x=>x.no===+b.dataset.no);
+  if(s)showReceipt(s);
+});
+$('#clearSales').addEventListener('click',e=>armConfirm(e.currentTarget,()=>{
+  state.sales=[];persist();renderSales();toast('مێژووا فرۆتنێ سڕایەوە');
+}));
+
+/* ---------- Menu management ---------- */
+function syncNewCatBox(){
+  $('#newCatWrap').style.display=$('#fCat').value==='__new'?'block':'none';
+}
+function renderCatSelect(keep){
+  const prev=keep!==undefined?keep:$('#fCat').value;
+  const hasCats=state.cats.length>0;
+  let html='';
+  if(!hasCats)html+=`<option value="__new" selected>＋ بەشێ نوو دروست بکە…</option>`;
+  else{
+    html+=state.cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    html+=`<option value="__new">＋ بەشێ نوو دروست بکە…</option>`;
+  }
+  $('#fCat').innerHTML=html;
+  // ڕاگرتنا هەلبژارتنا بەری وان ئەگەر هێشتا هەی
+  if(prev&&[...$('#fCat').options].some(o=>o.value===prev))$('#fCat').value=prev;
+  syncNewCatBox();
+}
+$('#fCat').addEventListener('change',syncNewCatBox);
+function renderMenuMgmt(){
+  renderCatSelect();
+  $('#menuCount').textContent=state.menu.length;
+  $('#menuTable').innerHTML=state.menu.length?state.menu.map(m=>`
+    <div class="mrow" data-id="${m.id}">
+      ${images[m.id]?`<img class="mthumb" src="${images[m.id]}" alt="">`:`<span class="m-em">${m.em||'🍽️'}</span>`}
+      <span class="m-nm">${esc(m.name)}</span>
+      <span class="chip">${esc(m.cat)}</span>
+      <b class="m-pr">${IQD(m.price)}</b>
+      <button class="mini" data-a="edit" title="دەستکاری">✏️</button>
+      <button class="mini danger" data-a="del" title="سڕینەوە">🗑️</button>
+    </div>`).join('')
+    :'<div class="empty">مێنیۆکە بەتاڵە — لە فۆڕمەکەوە خواردن زیاد بکە</div>';
+}
+$('#menuTable').addEventListener('click',e=>{
+  const row=e.target.closest('.mrow');if(!row)return;
+  const id=+row.dataset.id;
+  const btn=e.target.closest('button[data-a]');if(!btn)return;
+  if(btn.dataset.a==='edit')startEdit(id);
+  if(btn.dataset.a==='del')armConfirm(btn,()=>{
+    state.menu=state.menu.filter(m=>m.id!==id);
+    delete images[id];persistImages();
+    persist();renderMenuMgmt();renderItems();toast('سڕایەوە');
+  });
+});
+function startEdit(id){
+  const m=state.menu.find(x=>x.id===id);if(!m)return;
+  editId=id;
+  $('#fName').value=m.name;
+  $('#fPrice').value=m.price;
+  $('#fEm').value=m.em||'';
+  renderCatSelect(m.cat);
+  $('#formTitle').textContent='دەستکاریکردنی خواردن';
+  $('#saveItem').textContent='نوێکردنەوە';
+  $('#cancelEdit').style.display='inline-block';
+  pendingImg=null;pendingImgRemoved=false;$('#fImg').value='';
+  if(images[id]){$('#imgPreview').src=images[id];$('#imgPreviewWrap').style.display='block';}
+  else{$('#imgPreviewWrap').style.display='none';$('#imgPreview').removeAttribute('src');}
+  $('#fName').focus();
+}
+function resetForm(){
+  editId=null;
+  $('#fName').value='';$('#fPrice').value='';$('#fEm').value='';$('#newCat').value='';
+  renderCatSelect('');
+  $('#formTitle').textContent='زیادکردنی خواردنی نوێ';
+  $('#saveItem').textContent='زیادکردن';
+  $('#cancelEdit').style.display='none';
+  pendingImg=null;pendingImgRemoved=false;$('#fImg').value='';
+  $('#imgPreviewWrap').style.display='none';$('#imgPreview').removeAttribute('src');
+}
+$('#cancelEdit').addEventListener('click',resetForm);
+$('#pickImgBtn').addEventListener('click',()=>$('#fImg').click());
+$('#fImg').addEventListener('change',()=>{
+  const f=$('#fImg').files[0];if(!f)return;
+  processImage(f,url=>{
+    pendingImg=url;pendingImgRemoved=false;
+    $('#imgPreview').src=url;
+    $('#imgPreviewWrap').style.display='block';
+  });
+});
+$('#removeImgBtn').addEventListener('click',()=>{
+  pendingImg=null;pendingImgRemoved=true;$('#fImg').value='';
+  $('#imgPreviewWrap').style.display='none';$('#imgPreview').removeAttribute('src');
+});
+$('#saveItem').addEventListener('click',()=>{
+  const name=$('#fName').value.trim();
+  const price=+$('#fPrice').value;
+  let cat=$('#fCat').value;
+  const isNewCat=cat==='__new';
+  if(isNewCat)cat=$('#newCat').value.trim();
+  // پشکنینا هەمی بەری گهۆڕینا داتا
+  if(isNewCat&&!cat){toast('ناڤێ بەشێ نوو بنڤیسە');return;}
+  if(!name){toast('ناڤێ خواردنی بنڤیسە');return;}
+  if(!price||price<=0){toast('نرخەکێ دروست بنڤیسە');return;}
+  if(isNewCat&&!state.cats.includes(cat))state.cats.push(cat);
+  const em=$('#fEm').value.trim()||'🍽️';
+  if(editId){
+    const m=state.menu.find(x=>x.id===editId);
+    if(m)Object.assign(m,{name,price,cat,em});
+    if(pendingImg){images[editId]=pendingImg;persistImages();}
+    else if(pendingImgRemoved){delete images[editId];persistImages();}
+    toast('نوێکرایەوە ✅');
+  }else{
+    const nid=Date.now();
+    state.menu.push({id:nid,name,price,cat,em});
+    if(pendingImg){images[nid]=pendingImg;persistImages();}
+    toast('زیادکرا ✅');
+  }
+  persist();resetForm();renderMenuMgmt();renderCats();renderItems();
+});
+$('#saveBiz').addEventListener('click',()=>{
+  const v=$('#bizInput').value.trim();if(!v){toast('ناوێک بنووسە');return;}
+  state.bizName=v;
+  $('#bizName').textContent=v;
+  persist();toast('پاشەکەوتکرا ✅');
+});
+$('#saveRc').addEventListener('click',()=>{
+  state.rcSub=$('#rcSubInput').value.trim();
+  state.rcInfo=$('#rcInfoInput').value.trim();
+  state.rcFoot=$('#rcFootInput').value.trim();
+  persist();toast('نڤیسینا وەصلی هاتە پاشەکەفتکرن ✅');
+});
+
+/* ---------- Accounts ---------- */
+const MASTER_HASH='7ebe71ba5eadac59c427fb39e2312cf041fe739173e1bbcc330a43cd43ba3d1c';
+let accounts={users:[]};
+let loggedUser=null;
+function dataKey(){return 'pos:u:'+loggedUser.key+':data';}
+function imgKey(){return 'pos:u:'+loggedUser.key+':images';}
+const norm=s=>s.trim().toLowerCase();
+function utf8(str){return unescape(encodeURIComponent(str));}
+function sha256(ascii){
+  function rightRotate(v,a){return (v>>>a)|(v<<(32-a));}
+  var mathPow=Math.pow, maxWord=mathPow(2,32), result='', words=[], asciiBitLength=ascii.length*8;
+  var hashArr=sha256.h=sha256.h||[], k=sha256.k=sha256.k||[], primeCounter=k.length;
+  var isComposite={};
+  for(var candidate=2; primeCounter<64; candidate++){
+    if(!isComposite[candidate]){
+      for(var i=0;i<313;i+=candidate) isComposite[i]=candidate;
+      hashArr[primeCounter]=(mathPow(candidate,.5)*maxWord)|0;
+      k[primeCounter++]=(mathPow(candidate,1/3)*maxWord)|0;
+    }
+  }
+  ascii+='\x80';
+  while(ascii.length%64-56) ascii+='\x00';
+  for(i=0;i<ascii.length;i++){
+    var j=ascii.charCodeAt(i);
+    if(j>>8) return '';
+    words[i>>2]|=j<<((3-i)%4)*8;
+  }
+  words[words.length]=(asciiBitLength/maxWord)|0;
+  words[words.length]=(asciiBitLength);
+  var hh=hashArr.slice(0,8);
+  for(j=0;j<words.length;){
+    var w=words.slice(j,j+=16), oldHash=hh;
+    hh=hh.slice(0,8);
+    for(i=0;i<64;i++){
+      var w15=w[i-15],w2=w[i-2];
+      var a=hh[0],e=hh[4];
+      var temp1=hh[7]
+        +(rightRotate(e,6)^rightRotate(e,11)^rightRotate(e,25))
+        +((e&hh[5])^((~e)&hh[6]))
+        +k[i]
+        +(w[i]=(i<16)?w[i]:(
+          w[i-16]
+          +(rightRotate(w15,7)^rightRotate(w15,18)^(w15>>>3))
+          +w[i-7]
+          +(rightRotate(w2,17)^rightRotate(w2,19)^(w2>>>10))
+        )|0);
+      var temp2=(rightRotate(a,2)^rightRotate(a,13)^rightRotate(a,22))
+        +((a&hh[1])^(a&hh[2])^(hh[1]&hh[2]));
+      hh=[(temp1+temp2)|0].concat(hh);
+      hh[4]=(hh[4]+temp1)|0;
+    }
+    for(i=0;i<8;i++) hh[i]=(hh[i]+oldHash[i])|0;
+  }
+  for(i=0;i<8;i++){
+    for(j=3;j+1;j--){
+      var b=(hh[i]>>(j*8))&255;
+      result+=((b<16)?0:'')+b.toString(16);
+    }
+  }
+  return result;
+}
+function hash(str){return sha256(utf8(str));}
+async function saveAccounts(){
+  try{await DB.set('pos:accounts',JSON.stringify(accounts));}catch(e){}
+}
+function authMode(login){
+  $('#tabLogin').classList.toggle('active',login);
+  $('#tabReg').classList.toggle('active',!login);
+  $('#loginForm').style.display=login?'block':'none';
+  $('#regForm').style.display=login?'none':'block';
+  $('#authMsg').classList.remove('show');
+}
+function authErr(msg){
+  const m=$('#authMsg');
+  m.textContent=msg;m.classList.add('show');
+  toast(msg);
+}
+$('#tabLogin').addEventListener('click',()=>authMode(true));
+$('#tabReg').addEventListener('click',()=>authMode(false));
+async function startSession(acc,initialBiz){
+  loggedUser={u:acc.u,key:acc.id};
+  if(window.storage){try{await window.storage.set('pos:lastuser',acc.u);}catch(e){}}
+  await loadUserData();
+  if(initialBiz){state.bizName=initialBiz;await new Promise(r=>{persist();setTimeout(r,350);});}
+  $('#curUser').textContent=acc.u;
+  $('#liPass').value='';$('#rgMaster').value='';$('#rgBiz').value='';$('#rgUser').value='';$('#rgPass').value='';$('#rgPass2').value='';
+  $('#authMsg').classList.remove('show');
+  renderAllUI();
+  $('#authScreen').style.display='none';
+  toast('بخێرهاتی، '+acc.u+' 👋');
+}
+$('#loginBtn').addEventListener('click',async()=>{
+  if(!booted){authErr('چاڤەڕێ بە… گرێدان ب داتابەیسێ بەردەوامە');return;}
+  const u=$('#liUser').value, p=$('#liPass').value;
+  if(!u.trim()||!p){authErr('ناڤ و پاسۆردی بنڤیسە');return;}
+  const acc=accounts.users.find(a=>a.k===norm(u));
+  if(!acc){authErr('ئەڤ حسابە نەهاتە دیتن ❌');return;}
+  const ph=await hash(acc.k+'::'+p);
+  if(ph!==acc.ph){authErr('پاسۆرد شاشە ❌');return;}
+  await startSession(acc);
+});
+$('#regBtn').addEventListener('click',async()=>{
+  if(!booted){authErr('چاڤەڕێ بە… گرێدان ب داتابەیسێ بەردەوامە');return;}
+  const mp=$('#rgMaster').value, biz=$('#rgBiz').value.trim(), u=$('#rgUser').value.trim(), p=$('#rgPass').value, p2=$('#rgPass2').value;
+  if(await hash(mp)!==MASTER_HASH){authErr('پاسۆردا سەرەکی شاشە ❌');return;}
+  if(biz.length<2){authErr('ناڤێ خوارنگەه / کافیا خۆ بنڤیسە');return;}
+  if(u.length<2){authErr('ناڤەکێ درێژتر بنڤیسە');return;}
+  if(/[\s/\\'"]/.test(u)){authErr('ناڤێ حسابی بێ بۆشای و هێما بیت');return;}
+  if(accounts.users.some(a=>a.k===norm(u))){authErr('ئەڤ ناڤە بەری نوکە هاتیە بکارئینان');return;}
+  if(p.length<4){authErr('پاسۆرد ب کێمی ٤ پیت بیت');return;}
+  if(p!==p2){authErr('هەردوو پاسۆرد وەک ئێک نینن');return;}
+  const k=norm(u);
+  const acc={u,k,ph:await hash(k+'::'+p),id:(await hash('id:'+k)).slice(0,16),created:new Date().toISOString()};
+  accounts.users.push(acc);
+  await saveAccounts();
+  toast('حساب هاتە دروستکرن ✅');
+  await startSession(acc,biz);
+});
+['liUser','liPass'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')$('#loginBtn').click();}));
+['rgMaster','rgBiz','rgUser','rgPass','rgPass2'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')$('#regBtn').click();}));
+function doLogout(){
+  loggedUser=null;
+  state=freshState();images={};
+  order=[];taOrder=[];taDiscount=0;discount=0;currentTable=null;
+  orderType='لە ناو خوارنگە';
+  $$('.otype').forEach(x=>x.classList.toggle('active',x.dataset.t===orderType));
+  resetForm();
+  renderAllUI();
+  $('#curUser').textContent='—';
+  authMode(true);
+  $('#authScreen').style.display='flex';
+}
+$('#logoutBtn').addEventListener('click',e=>armConfirm(e.currentTarget,doLogout));
+async function boot(){
+  await DB.init();
+  if(window.storage){
+    try{await window.storage.delete('pos:data');}catch(e){}
+    try{await window.storage.delete('pos:images');}catch(e){}
+  }
+  try{
+    const r=await DB.get('pos:accounts');
+    if(r&&r.value){const a=JSON.parse(r.value);if(a&&Array.isArray(a.users))accounts=a;}
+  }catch(e){}
+  if(window.storage){
+    try{
+      const s=await window.storage.get('pos:lastuser');
+      if(s&&s.value)$('#liUser').value=s.value;
+    }catch(e){}
+  }
+  booted=true;
+  authMode(true);
+}
+
+/* ---------- Start ---------- */
+tick();setInterval(tick,1000);
+boot();
+</script>
+</body>
+</html>
